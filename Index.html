@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PHY 113 CBT Practice - FUT Minna</title>
+    <style>
+        :root {
+            --primary: #004a99;
+            --secondary: #f4f4f4;
+            --success: #28a745;
+            --danger: #dc3545;
+        }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #e9ecef; margin: 0; padding: 20px; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        .hidden { display: none; }
+        
+        /* Form Styling */
+        input, select { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; }
+        button { background: var(--primary); color: white; border: none; padding: 15px 25px; cursor: pointer; border-radius: 5px; width: 100%; font-size: 16px; transition: 0.3s; }
+        button:hover { opacity: 0.9; }
+
+        /* Calculator Styling */
+        #calc-container { position: fixed; bottom: 20px; right: 20px; width: 250px; background: #333; padding: 15px; border-radius: 10px; z-index: 1000; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        #calc-display { width: 100%; height: 40px; background: #fff; text-align: right; margin-bottom: 10px; padding: 5px; font-size: 18px; border-radius: 3px; }
+        .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+        .calc-btn { background: #555; color: white; padding: 10px; border: none; border-radius: 3px; cursor: pointer; }
+        .calc-btn.op { background: #f39c12; }
+
+        /* Quiz Styling */
+        .question-block { margin-bottom: 25px; padding: 15px; border-bottom: 1px solid #eee; }
+        .option-label { display: block; padding: 10px; margin: 5px 0; background: var(--secondary); border-radius: 5px; cursor: pointer; }
+        .option-label:hover { background: #ddd; }
+        
+        /* Result Styling */
+        .review-card { border-left: 5px solid var(--danger); background: #fff5f5; padding: 15px; margin: 15px 0; border-radius: 5px; }
+        .correct { border-left-color: var(--success); background: #f5fff5; }
+        .solution { background: #eee; padding: 10px; margin-top: 10px; font-style: italic; border-radius: 4px; }
+        .status-pass { color: var(--success); font-weight: bold; font-size: 24px; }
+        .status-fail { color: var(--danger); font-weight: bold; font-size: 24px; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="login-page">
+    <h2 style="text-align:center; color:var(--primary);">PHY 113 EXAM PORTAL</h2>
+    <p style="text-align:center;">Federal University of Technology, Minna</p>
+    <label>Matric Number</label>
+    <input type="text" id="matric" placeholder="e.g. 2021/1/12345AB" required>
+    <label>Department</label>
+    <input type="text" id="dept" placeholder="e.g. Mechanical Engineering" required>
+    <button onclick="startQuiz()">START QUIZ</button>
+</div>
+
+<div class="container hidden" id="quiz-page">
+    <div style="display:flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--primary); margin-bottom: 20px;">
+        <h4 id="user-info"></h4>
+        <h4 id="timer">Time: 60:00</h4>
+    </div>
+    <div id="questions-container"></div>
+    <button onclick="submitQuiz()" style="margin-top:20px; background:var(--success);">SUBMIT FINAL ANSWERS</button>
+</div>
+
+<div class="container hidden" id="result-page">
+    <h2 style="text-align:center;">Quiz Performance Report</h2>
+    <div id="score-summary" style="text-align:center; font-size: 20px; margin-bottom: 30px;"></div>
+    <hr>
+    <h3>Correction/Review Area</h3>
+    <div id="review-container"></div>
+    <button onclick="location.reload()" style="margin-top:20px;">RETAKE QUIZ</button>
+</div>
+
+<!-- Floating Calculator -->
+<div id="calc-container">
+    <div id="calc-display">0</div>
+    <div class="calc-grid">
+        <button class="calc-btn" onclick="clearCalc()">C</button>
+        <button class="calc-btn" onclick="inputCalc('(')">(</button>
+        <button class="calc-btn" onclick="inputCalc(')')">)</button>
+        <button class="calc-btn op" onclick="inputCalc('/')">/</button>
+        <button class="calc-btn" onclick="inputCalc('7')">7</button>
+        <button class="calc-btn" onclick="inputCalc('8')">8</button>
+        <button class="calc-btn" onclick="inputCalc('9')">9</button>
+        <button class="calc-btn op" onclick="inputCalc('*')">×</button>
+        <button class="calc-btn" onclick="inputCalc('4')">4</button>
+        <button class="calc-btn" onclick="inputCalc('5')">5</button>
+        <button class="calc-btn" onclick="inputCalc('6')">6</button>
+        <button class="calc-btn op" onclick="inputCalc('-')">-</button>
+        <button class="calc-btn" onclick="inputCalc('1')">1</button>
+        <button class="calc-btn" onclick="inputCalc('2')">2</button>
+        <button class="calc-btn" onclick="inputCalc('3')">3</button>
+        <button class="calc-btn op" onclick="inputCalc('+')">+</button>
+        <button class="calc-btn" onclick="inputCalc('0')">0</button>
+        <button class="calc-btn" onclick="inputCalc('.')">.</button>
+        <button class="calc-btn op" style="grid-column: span 2;" onclick="calculateResult()">=</button>
+    </div>
+</div>
+
+<script>
+    // Question Database (Expanded with patterns from your PDF)
+    const questions = [
+        {
+            id: 1,
+            q: "A car travels 20.0 km due North and then 35.0 km in a direction of 60° West of North. Find the magnitude of the resultant displacement of the car.",
+            options: ["48.2 km", "30.0 km", "82.5 km", "40.5 km"],
+            correct: 0, // Index 0 is A
+            solution: "Use the law of cosines: R² = A² + B² - 2AB cos(θ). Here θ = 180 - 60 = 120°. R = √(20² + 35² - 2(20)(35)cos(120°)) ≈ 48.2 km."
+        },
+        {
+            id: 2,
+            q: "A car is driven Northeast for 40 km, then Northwest for 50 km and then South for 30 km. Determine the resultant displacement of the car.",
+            options: ["38.34 km", "34.38 km", "58.2 km", "45.0 km"],
+            correct: 1, 
+            solution: "Resolve vectors into X (east) and Y (north) components. ΣX = 40cos45 - 50cos45 = -7.07. ΣY = 40sin45 + 50sin45 - 30 = 33.64. Resultant = √((-7.07)² + (33.64)²) = 34.38 km."
+        },
+        {
+            id: 5,
+            q: "A body of mass 2 kg undergoes a constant horizontal acceleration of 5 m/s². Calculate the resultant horizontal force acting on the body.",
+            options: ["10 N", "2.5 N", "15 N", "5 N"],
+            correct: 0,
+            solution: "Force = mass × acceleration. F = 2kg × 5m/s² = 10 N."
+        },
+        {
+            id: 10,
+            q: "A body of mass 5 kg is to be given an acceleration of 20 m/s². Calculate the force required when the acceleration is vertically upwards (Take g = 10 m/s²).",
+            options: ["150 N", "100 N", "250 N", "50 N"],
+            correct: 0,
+            solution: "F = m(g + a). F = 5(10 + 20) = 5 × 30 = 150 N."
+        }
+        // ... YOU CAN ADD ALL 150 QUESTIONS HERE FOLLOWING THIS FORMAT
+    ];
+
+    function startQuiz() {
+        const matric = document.getElementById('matric').value;
+        const dept = document.getElementById('dept').value;
+        if(!matric || !dept) return alert("Please enter your details!");
+
+        document.getElementById('login-page').classList.add('hidden');
+        document.getElementById('quiz-page').classList.remove('hidden');
+        document.getElementById('user-info').innerText = `${matric} | ${dept}`;
+        
+        loadQuestions();
+    }
+
+    function loadQuestions() {
+        const container = document.getElementById('questions-container');
+        questions.forEach((q, index) => {
+            const div = document.createElement('div');
+            div.className = 'question-block';
+            div.innerHTML = `
+                <p><strong>Question ${index + 1}:</strong> ${q.q}</p>
+                ${q.options.map((opt, i) => `
+                    <label class="option-label">
+                        <input type="radio" name="q${index}" value="${i}"> ${String.fromCharCode(65 + i)}. ${opt}
+                    </label>
+                `).join('')}
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    function submitQuiz() {
+        let score = 0;
+        const reviewContainer = document.getElementById('review-container');
+        reviewContainer.innerHTML = '';
+
+        questions.forEach((q, index) => {
+            const selected = document.querySelector(`input[name="q${index}"]:checked`);
+            const isCorrect = selected && parseInt(selected.value) === q.correct;
+            
+            if(isCorrect) score++;
+
+            // Create Review Card
+            const card = document.createElement('div');
+            card.className = `review-card ${isCorrect ? 'correct' : ''}`;
+            card.innerHTML = `
+                <p><strong>Q${index + 1}: ${q.q}</strong></p>
+                <p style="color:${isCorrect ? 'green' : 'red'}">Your Answer: ${selected ? q.options[selected.value] : 'No Answer'}</p>
+                <p><strong>Correct Answer: ${q.options[q.correct]}</strong></p>
+                <div class="solution"><strong>Workings:</strong><br>${q.solution}</div>
+            `;
+            reviewContainer.appendChild(card);
+        });
+
+        const percent = ((score / questions.length) * 100).toFixed(1);
+        const pass = percent >= 50;
+
+        document.getElementById('quiz-page').classList.add('hidden');
+        document.getElementById('result-page').classList.remove('hidden');
+        
+        document.getElementById('score-summary').innerHTML = `
+            <div class="${pass ? 'status-pass' : 'status-fail'}">${pass ? 'PASSED' : 'FAILED'}</div>
+            <p>Total Score: <strong>${score} / ${questions.length}</strong></p>
+            <p>Percentage: <strong>${percent}%</strong></p>
+        `;
+    }
+
+    // Calculator Logic
+    let calcVal = "";
+    function inputCalc(val) { calcVal += val; document.getElementById('calc-display').innerText = calcVal; }
+    function clearCalc() { calcVal = ""; document.getElementById('calc-display').innerText = "0"; }
+    function calculateResult() {
+        try {
+            calcVal = eval(calcVal).toString();
+            document.getElementById('calc-display').innerText = calcVal;
+        } catch {
+            document.getElementById('calc-display').innerText = "Error";
+            calcVal = "";
+        }
+    }
+</script>
+
+</body>
+</html>
